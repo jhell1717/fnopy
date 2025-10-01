@@ -114,7 +114,7 @@ class Loaders:
         self.dataset = dataset
         self.train_size = train_size
         self.val_size = val_size
-        self.test_size = self.train_size - self.val_size
+        self.test_size = 1 - self.train_size - self.val_size
 
     def _split_data(self):
         return random_split(self.dataset,[self.train_size,self.val_size,self.test_size])
