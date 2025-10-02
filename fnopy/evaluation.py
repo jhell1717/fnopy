@@ -5,13 +5,12 @@ from skimage.metrics import structural_similarity as ssim
 import torch
 
 class Evaluator:
-    def __init__(self,model,data_loader):
+    def __init__(self, model, data_loader):
         self.model = model
         self.data_loader = data_loader
 
-    def make_single_prediction(self,idx,channel=1):
+    def make_single_prediction(self, idx, channel=1):
         self.model.eval()
-
         input, output, geom, mass_flows = self.data_loader.dataset[:]
 
         if idx > len(input):
@@ -22,48 +21,51 @@ class Evaluator:
         input = input.to('cuda')
 
         with torch.no_grad():
-            pred = self.model(input,geom,mass_flows)
+            pred = self.model(input, geom, mass_flows)
 
         input_np = input.cpu().numpy()
         output_np = output.cpu().numpy()
         pred_np = pred.cpu().numpy()
 
-        input_field = input_np[idx,channel]
-        pred_field = pred_np[idx,channel]
-        gt_field = output_np[idx,channel]
+        input_field = input_np[idx, channel]
+        pred_field = pred_np[idx, channel]
+        gt_field = output_np[idx, channel]
 
-        delta_field = np.abs(pred_field-gt_field)
+        delta_field = np.abs(pred_field - gt_field)
 
-        fields = {'input':input_field,'pred':pred_field,'gt':gt_field,'delta':delta_field}
+        fields = {
+            'input': input_field,
+            'pred': pred_field,
+            'gt': gt_field,
+            'delta': delta_field
+        }
 
-        mse_val = ((pred_field-gt_field)**2).mean()
-        r2_val = r2_score(gt_field.flatten(),pred_field.flatten())
-        ssim_val = ssim(gt_field,pred_field,data_range=gt_field.max()-gt_field.min())
+        mse_val = ((pred_field - gt_field) ** 2).mean()
+        r2_val = r2_score(gt_field.flatten(), pred_field.flatten())
+        ssim_val = ssim(gt_field, pred_field, data_range=gt_field.max() - gt_field.min())
 
-        performance = {'mse':mse_val,'r2':r2_val,'ssim':ssim_val}
-        
+        performance = {'mse': mse_val, 'r2': r2_val, 'ssim': ssim_val}
+
         print(f"MSE: {mse_val:.6f}")
         print(f"R2 score: {r2_val:.6f}")
         print(f"SSIM: {ssim_val:.6f}")
 
-                # Color scales
         vmin = np.min([input_field.min(), pred_field.min(), gt_field.min()])
         vmax = np.max([input_field.max(), pred_field.max(), gt_field.max()])
         delta_vmax = delta_field.max()
 
-        limits = {'vmin':vmin,'vmax':vmax,'delta':delta_vmax}
+        limits = {'vmin': vmin, 'vmax': vmax, 'delta': delta_vmax}
 
-        self._plot_single(fields,performance,limits)
+        self._plot_single(fields, performance, limits)
 
-
-    def _plot_single(self,fields,performance,limits):
-        fig,axs = plt.subplots(1,4,figsize=(16,4))
+    def _plot_single(self, fields, performance, limits):
+        fig, axs = plt.subplots(1, 4, figsize=(16, 4))
 
         im0 = axs[0].imshow(fields['input'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
         axs[0].set_title("Inlet - Velocity_x")
 
         im1 = axs[1].imshow(fields['pred'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
-        axs[1].set_title(f"Predicted Exit - Velocity_x - SSIM = {performance['ssim']:.3f}")
+        axs[1].set_title(f"Predicted Exit - Velocity_x\nSSIM = {performance['ssim']:.3f}")
 
         im2 = axs[2].imshow(fields['gt'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
         axs[2].set_title("Ground Truth Exit - Velocity_x")
@@ -80,3 +82,62 @@ class Evaluator:
         plt.tight_layout()
         plt.show()
 
+    def plot_score_distributions(self, channel=1, max_samples=None):
+        self.model.eval()
+
+        input, output, geom, mass_flows = self.data_loader.dataset[:]
+
+        geom = geom.to('cuda')
+        mass_flows = mass_flows.to('cuda')
+        input = input.to('cuda')
+
+        with torch.no_grad():
+            pred = self.model(input, geom, mass_flows)
+
+        output_np = output.cpu().numpy()
+        pred_np = pred.cpu().numpy()
+
+        n_samples = output_np.shape[0]
+        if max_samples is not None:
+            n_samples = min(n_samples, max_samples)
+
+        mse_scores = []
+        r2_scores = []
+        ssim_scores = []
+
+        for i in range(n_samples):
+            pred_field = pred_np[i, channel]
+            gt_field = output_np[i, channel]
+
+            mse_val = ((pred_field - gt_field) ** 2).mean()
+            r2_val = r2_score(gt_field.flatten(), pred_field.flatten())
+            ssim_val = ssim(gt_field, pred_field, data_range=gt_field.max() - gt_field.min())
+
+            mse_scores.append(mse_val)
+            r2_scores.append(r2_val)
+            ssim_scores.append(ssim_val)
+
+        # Plotting
+        fig, axs = plt.subplots(1, 3, figsize=(15, 4))
+        axs[0].hist(mse_scores, bins=30, color='skyblue', edgecolor='black')
+        axs[0].set_title("MSE Distribution")
+        axs[0].set_xlabel("MSE")
+        axs[0].set_ylabel("Frequency")
+
+        axs[1].hist(r2_scores, bins=30, color='lightgreen', edgecolor='black')
+        axs[1].set_title("R² Score Distribution")
+        axs[1].set_xlabel("R²")
+
+        axs[2].hist(ssim_scores, bins=30, color='salmon', edgecolor='black')
+        axs[2].set_title("SSIM Distribution")
+        axs[2].set_xlabel("SSIM")
+
+        plt.tight_layout()
+        plt.show()
+
+        # Optionally return stats
+        return {
+            'mse': mse_scores,
+            'r2': r2_scores,
+            'ssim': ssim_scores
+        }
