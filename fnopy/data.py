@@ -15,9 +15,10 @@ import os
 import numpy as np
 
 class Data:
-    def __init__(self, all_case_dirs, resolution):
+    def __init__(self, all_case_dirs, resolution,channels):
         self.all_case_dirs = all_case_dirs
         self.resolution = resolution
+        self.channels = channels
 
     def process_all_data(self):
         mass_flows = []
@@ -40,8 +41,8 @@ class Data:
                 test_id.append(case_name)
 
                 # Reshape to (channels, resolution, resolution)
-                exit_flowfields.append(exit_data.reshape(6, self.resolution, self.resolution))
-                inlet_flowfields.append(inlet_data.reshape(6, self.resolution, self.resolution))
+                exit_flowfields.append(exit_data.reshape(self.channels, self.resolution, self.resolution))
+                inlet_flowfields.append(inlet_data.reshape(self.channels, self.resolution, self.resolution))
 
                 geom_params.append(geometry_lookup[int(case_name)])
 
@@ -73,10 +74,12 @@ class Data:
         return case_name, data
     
 
-
 class FlowGeomDataset(Dataset):
-    def __init__(self,case_dirs):
+    def __init__(self,case_dirs,resolution=50,channels = 6):
+        self.channels = channels
+        self.resolution = resolution
         self.flow_inputs,self.flow_exit,self.geom_params,self.mass_flow = self._get_data(case_dirs)
+        
 
     def __len__(self):
         return len(self.flow_inputs)
@@ -85,7 +88,7 @@ class FlowGeomDataset(Dataset):
         return self.flow_inputs[idx],self.flow_exit[idx],self.geom_params[idx],self.mass_flow[idx]
     
     def _get_data(self,data_path):
-        data = Data(data_path,resolution=50)
+        data = Data(data_path,resolution=self.resolution,channels=self.channels)
         mass_flows, test_id, exit_flowfields, inlet_flowfields, geom_params = data.process_all_data()
         inlet_flowfields,exit_flowfields = np.nan_to_num(inlet_flowfields,nan=0.0), np.nan_to_num(exit_flowfields,nan=0.0)
         inlet_norm,exit_norm = self._format_fields(inlet_flowfields,exit_flowfields)
