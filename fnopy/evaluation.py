@@ -136,8 +136,8 @@ class Evaluator:
         plt.show()
 
         # Optionally return stats
-        return {
-            'mse': mse_scores,
-            'r2': r2_scores,
-            'ssim': ssim_scores
-        }
+        # return {
+        #     'mse': mse_scores,
+        #     'r2': r2_scores,
+        #     'ssim': ssim_scores
+        # }
