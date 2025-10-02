@@ -1,1 +1,3 @@
 examples/mlruns/
+build/
+fnopy.egg-info/
