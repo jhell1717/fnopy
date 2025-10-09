@@ -8,8 +8,14 @@ class Evaluator:
     def __init__(self, model, data_loader):
         self.model = model
         self.data_loader = data_loader
+        self.flow_vars = {0:'x_position',1:'velocity_x',2:'velocity_y',3:'velocity_z',4:'pressure',5:'density'}
 
     def make_single_prediction(self, idx, channel=1):
+        try:
+            plot_var = self.flow_vars[channel]
+        except ValueError:
+            print('Channel not in defined categories')
+
         self.model.eval()
         input, output, geom, mass_flows = self.data_loader.dataset[:]
 
@@ -56,19 +62,19 @@ class Evaluator:
 
         limits = {'vmin': vmin, 'vmax': vmax, 'delta': delta_vmax}
 
-        self._plot_single(fields, performance, limits)
+        self._plot_single(fields, performance, limits,plot_var)
 
-    def _plot_single(self, fields, performance, limits):
+    def _plot_single(self, fields, performance, limits,flow_var):
         fig, axs = plt.subplots(1, 4, figsize=(16, 4))
 
         im0 = axs[0].imshow(fields['input'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
-        axs[0].set_title("Inlet - Velocity_x")
+        axs[0].set_title(f"Inlet -{flow_var}")
 
         im1 = axs[1].imshow(fields['pred'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
-        axs[1].set_title(f"Predicted Exit - Velocity_x\nSSIM = {performance['ssim']:.3f}")
+        axs[1].set_title(f"Predicted Exit - {flow_var}\nSSIM = {performance['ssim']:.3f}")
 
         im2 = axs[2].imshow(fields['gt'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
-        axs[2].set_title("Ground Truth Exit - Velocity_x")
+        axs[2].set_title(f"Ground Truth Exit - {flow_var}")
 
         im3 = axs[3].imshow(fields['delta'], cmap='jet', vmin=0, vmax=limits['delta'])
         axs[3].set_title("Absolute Error (Delta)")
@@ -83,6 +89,13 @@ class Evaluator:
         plt.show()
 
     def plot_score_distributions(self, channel=1, max_samples=None):
+        
+
+        try:
+            plot_var = self.flow_vars[channel]
+        except ValueError:
+            print('Channel not in defined categories')
+
         self.model.eval()
 
         input, output, geom, mass_flows = self.data_loader.dataset[:]
@@ -131,6 +144,8 @@ class Evaluator:
         axs[2].hist(ssim_scores, bins=30, color='salmon', edgecolor='black')
         axs[2].set_title("SSIM Distribution")
         axs[2].set_xlabel("SSIM")
+
+        plt.suptitle(f'{plot_var}')
 
         plt.tight_layout()
         plt.show()
