@@ -68,7 +68,7 @@ class Evaluator:
         fig, axs = plt.subplots(1, 4, figsize=(16, 4))
 
         im0 = axs[0].imshow(fields['input'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
-        axs[0].set_title(f"Inlet -{flow_var}")
+        axs[0].set_title(f"Inlet - {flow_var}")
 
         im1 = axs[1].imshow(fields['pred'], cmap='jet', vmin=limits['vmin'], vmax=limits['vmax'])
         axs[1].set_title(f"Predicted Exit - {flow_var}\nSSIM = {performance['ssim']:.3f}")
