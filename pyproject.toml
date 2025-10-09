@@ -9,7 +9,7 @@ description = "A short description of your package"
 authors = [
     { name = "Joshua Hellewell", email = "jhellewell1722@gmail.com" }
 ]
-license = {text = "MIT"}
+license = "MIT"  # or whatever your license is, as a string
 readme = "README.md"
 requires-python = ">=3.8"
 dependencies = [
@@ -21,4 +21,7 @@ dependencies = [
     "seaborn",
     "nvidia-physicsnemo"
 ]
+
+[tool.setuptools]
+packages = ["fnopy"]
 
