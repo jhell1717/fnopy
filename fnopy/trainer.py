@@ -24,7 +24,7 @@ class Trainer:
         self.best_val_loss = np.inf
         self.counter = 0
 
-        # === Store params for logging ===
+        # Store training parameters for MLflow
         self.params = {
             "learning_rate": lr,
             "patience": patience
@@ -69,26 +69,45 @@ class Trainer:
         return avg_val_loss
 
     def train_model(self, epochs=1000, experiment_name="default", run_name="run"):
-        # === MLflow setup ===
+        import mlflow
+        import mlflow.pytorch
+
+        # Set experiment
         mlflow.set_experiment(experiment_name)
+
         with mlflow.start_run(run_name=run_name):
+            # Log training hyperparameters
             mlflow.log_params(self.params)
+
+            # Log model config if available
+            if hasattr(self.model, "model_config"):
+                flat_model_config = {
+                    k: (str(v) if not isinstance(v, (int, float, str, bool)) else v)
+                    for k, v in self.model.model_config.items()
+                }
+                mlflow.log_params(flat_model_config)
+
+            # Optional: Log full model architecture
+            with open("model_architecture.txt", "w") as f:
+                f.write(str(self.model))
+            mlflow.log_artifact("model_architecture.txt")
 
             for epoch in range(epochs):
                 if self.early_stopping:
-                    print(f'Early stopping triggered at epoch: {epoch}')
+                    print(f"Early stopping triggered at epoch: {epoch}")
                     break
 
                 avg_train_loss = self._train()
                 avg_val_loss = self._val()
 
-                print(f"Epoch {epoch+1}/{epochs}, Train Loss: {avg_train_loss:.6f}, Val Loss: {avg_val_loss:.6f}")
+                print(f"Epoch {epoch + 1}/{epochs}, "
+                    f"Train Loss: {avg_train_loss:.6f}, Val Loss: {avg_val_loss:.6f}")
 
-                # === MLflow log metrics ===
+                # Log metrics to MLflow
                 mlflow.log_metric("train_loss", avg_train_loss, step=epoch)
                 mlflow.log_metric("val_loss", avg_val_loss, step=epoch)
 
-                # === Early Stopping ===
+                # Early stopping logic
                 if self.patience is not None:
                     if self.best_val_loss - avg_val_loss > self.min_delta:
                         self.best_val_loss = avg_val_loss
@@ -98,12 +117,13 @@ class Trainer:
                         if self.counter >= self.patience:
                             self.early_stopping = True
 
-            # === Log model at end ===
+            # Log trained model
             mlflow.pytorch.log_model(self.model, "model")
 
-            # === Log plot as artifact ===
+            # Log loss plot
             self.plot_loss(save_path="loss_plot.png")
             mlflow.log_artifact("loss_plot.png")
+
 
     def plot_loss(self, save_path=None):
         plt.figure()
