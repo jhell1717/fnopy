@@ -1,0 +1,44 @@
+FNOwithGeom(
+  (activation_fn): GELU(approximate='none')
+  (decoder_net): FullyConnected(
+    (layers): ModuleList(
+      (0): FCLayer(
+        (activation_fn): SiLU()
+        (linear): Linear(in_features=32, out_features=16, bias=True)
+      )
+      (1-2): 2 x FCLayer(
+        (activation_fn): SiLU()
+        (linear): Linear(in_features=16, out_features=16, bias=True)
+      )
+    )
+    (final_layer): FCLayer(
+      (activation_fn): Identity()
+      (linear): Linear(in_features=16, out_features=6, bias=True)
+    )
+  )
+  (spec_encoder): FNO2DEncoder(
+    (activation_fn): GELU(approximate='none')
+    (lift_network): Sequential(
+      (0): Conv2dFCLayer(
+        (activation_fn): Identity()
+        (conv): Conv2d(8, 16, kernel_size=(1, 1), stride=(1, 1))
+      )
+      (1): GELU(approximate='none')
+      (2): Conv2dFCLayer(
+        (activation_fn): Identity()
+        (conv): Conv2d(16, 32, kernel_size=(1, 1), stride=(1, 1))
+      )
+    )
+    (spconv_layers): ModuleList(
+      (0-5): 6 x SpectralConv2d()
+    )
+    (conv_layers): ModuleList(
+      (0-5): 6 x Conv2d(32, 32, kernel_size=(1, 1), stride=(1, 1))
+    )
+  )
+  (geo_embed): Sequential(
+    (0): Linear(in_features=19, out_features=32, bias=True)
+    (1): ReLU()
+    (2): Linear(in_features=32, out_features=32, bias=True)
+  )
+)
