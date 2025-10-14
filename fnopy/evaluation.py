@@ -114,9 +114,9 @@ class Evaluator:
         if max_samples is not None:
             n_samples = min(n_samples, max_samples)
 
-        mse_scores = []
-        r2_scores = []
-        ssim_scores = []
+        self.mse_scores = []
+        self.r2_scores = []
+        self.ssim_scores = []
 
         for i in range(n_samples):
             pred_field = pred_np[i, channel]
@@ -126,22 +126,22 @@ class Evaluator:
             r2_val = r2_score(gt_field.flatten(), pred_field.flatten())
             ssim_val = ssim(gt_field, pred_field, data_range=gt_field.max() - gt_field.min())
 
-            mse_scores.append(mse_val)
-            r2_scores.append(r2_val)
-            ssim_scores.append(ssim_val)
+            self.mse_scores.append(mse_val)
+            self.r2_scores.append(r2_val)
+            self.ssim_scores.append(ssim_val)
 
         # Plotting
         fig, axs = plt.subplots(1, 3, figsize=(15, 4))
-        axs[0].hist(mse_scores, bins=30, color='skyblue', edgecolor='black')
+        axs[0].hist(self.mse_scores, bins=30, color='skyblue', edgecolor='black')
         axs[0].set_title("MSE Distribution")
         axs[0].set_xlabel("MSE")
         axs[0].set_ylabel("Frequency")
 
-        axs[1].hist(r2_scores, bins=30, color='lightgreen', edgecolor='black')
+        axs[1].hist(self.r2_scores, bins=30, color='lightgreen', edgecolor='black')
         axs[1].set_title("R² Score Distribution")
         axs[1].set_xlabel("R²")
 
-        axs[2].hist(ssim_scores, bins=30, color='salmon', edgecolor='black')
+        axs[2].hist(self.ssim_scores, bins=30, color='salmon', edgecolor='black')
         axs[2].set_title("SSIM Distribution")
         axs[2].set_xlabel("SSIM")
 
